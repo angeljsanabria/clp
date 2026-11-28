@@ -57,6 +57,10 @@
  *    design_block_base_wrapper_hw_platform_2
  *    standalone_bsp_2
  *
+ *   Terminal serial en windows:
+ *   	- Buscar COM
+ *     	- plink.exe -serial COM4 -sercfg 115200,8,n,1,N
+ *
  */
 
 #include <stdio.h>
@@ -132,7 +136,7 @@ int main()
 	Xuint32 frec_and_duty_bck = 0;
 
 	// Mostrar frecuencia y Duty
-	Xuint8 aux, duty_10, duty_1;
+	Xuint8 aux, duty_10, duty_1, up;
 
 	// Control AXI para escritura de duty y reset
 	char c;
@@ -154,11 +158,11 @@ int main()
     xil_printf(TERM_CLEAR);
     xil_printf("Inicio APP\r\n");
 
-    while(1){
+    while(1) {
 
     	// Lectura de FREQ Y DUTY con AXI-GPIO 1
     	frec_and_duty = XGpio_DiscreteRead(&readFD, 1);
-    	if(frec_and_duty_bck != frec_and_duty){
+    	if (frec_and_duty_bck != frec_and_duty){
     		frec_and_duty_bck = frec_and_duty;
     		aux = ((frec_and_duty & IP_MASK_READ_DUTY_1)>>IP_SHIFT_READ_DUTY_1);
     		duty_1 = (Xuint8)aux;
@@ -178,25 +182,32 @@ int main()
     	if (XUartPs_IsReceiveData(STDIN_BASEADDRESS)) {
     		print_info_pwm();
     	    c = (char)XUartPs_ReadReg(STDIN_BASEADDRESS, XUARTPS_FIFO_OFFSET);
+    	    up = 0;
     	    //xil_printf("RX: %c\r\n", c);
 
-    	    if((c == CMD_DUTY_MENOS_10) || (c == CMD_DUTY_MENOS_10m)) {
+    	    if ((c == CMD_DUTY_MENOS_10) || (c == CMD_DUTY_MENOS_10m)) {
     	    	XGpio_DiscreteWrite(&writeDR, 1, AXI_GPIO_BIT_DUTY_MENOS_10);
-    	    } else if((c == CMD_DUTY_MENOS_1) || (c == CMD_DUTY_MENOS_1m)) {
+    	    	up++;
+    	    } else if ((c == CMD_DUTY_MENOS_1) || (c == CMD_DUTY_MENOS_1m)) {
     	    	XGpio_DiscreteWrite(&writeDR, 1, AXI_GPIO_BIT_DUTY_MENOS_1);
-    	    } else if((c == CMD_DUTY_MAS_10) || (c == CMD_DUTY_MAS_10m)) {
+    	    	up++;
+    	    } else if ((c == CMD_DUTY_MAS_10) || (c == CMD_DUTY_MAS_10m)) {
     	    	XGpio_DiscreteWrite(&writeDR, 1, AXI_GPIO_BIT_DUTY_MAS_10);
-    	    } else if((c == CMD_DUTY_MAS_1) || (c == CMD_DUTY_MAS_1m)) {
+    	    	up++;
+    	    } else if ((c == CMD_DUTY_MAS_1) || (c == CMD_DUTY_MAS_1m)) {
 				XGpio_DiscreteWrite(&writeDR, 1, AXI_GPIO_BIT_DUTY_MAS_1);
-    	    } else if((c == CMD_DUTY_RESET) || (c == CMD_DUTY_RESETm)) {
+				up++;
+    	    } else if ((c == CMD_DUTY_RESET) || (c == CMD_DUTY_RESETm)) {
     	    	XGpio_DiscreteWrite(&writeDR, 1, AXI_GPIO_BIT_DUTY_RESET);
+    	    	up++;
     	    }
 
-    	    usleep(100*1000);	// 50 ms
-    	    XGpio_DiscreteWrite(&writeDR, 1, 0);	// Todos los bits en off
+    	    if (up) {
+    	    	up = 0;
+				usleep(100*1000);	// 50 ms
+				XGpio_DiscreteWrite(&writeDR, 1, 0);	// Todos los bits en off
+    	    }
     	}
-
-    	//sleep(1);
     }
 
     cleanup_platform();
