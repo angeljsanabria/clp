@@ -1,10 +1,10 @@
-# Paso a paso de que hice
+# Paso a paso de la solucion
 
 ## Desde el Vivado del proyecto original en VHDL
 - Modifique el codigo para tener una señal de 32 bits para leer desde AXI-GPIO
 - No hace falta la sintesis, ni la implementacion
 - Hacer el proceso de Generar la IP y Empaquetar
-- En el empaquetado, no olvidar seleccionar 
+- Hacer el empaquetado viendo las opciones de cada pestaña. 
 
 
 ## Desde el Vivado del nuevo proyecto basado en Block Desing
